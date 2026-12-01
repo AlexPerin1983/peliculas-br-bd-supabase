@@ -92,15 +92,12 @@ BEGIN
             proposal_option_name, proposal_option_id, payment_config
         ) VALUES (
             v_owner, v_client.client_id, coalesce(v_item->>'client_name', v_client.client_name),
-            v_item->>'date', v_item->>'expiration_date',
+            (v_item->>'date')::timestamptz, (v_item->>'expiration_date')::timestamptz,
             (v_item->>'total_preco')::numeric, (v_item->>'total_m2')::numeric, (v_item->>'subtotal')::numeric,
             (v_item->>'general_discount_amount')::numeric, v_item->'general_discount',
             v_item->>'pdf_path', v_item->>'nome_arquivo', v_item->'measurements', 'pending',
             v_item->>'proposal_option_name',
-            -- Como a sincronização do app: só guarda o número da opção se couber em integer.
-            CASE WHEN (v_item->>'proposal_option_id') ~ '^[0-9]{1,10}$'
-                  AND (v_item->>'proposal_option_id')::bigint <= 2147483647
-                 THEN (v_item->>'proposal_option_id')::integer END,
+            CASE WHEN (v_item->>'proposal_option_id') ~ '^[0-9]{1,15}$' THEN (v_item->>'proposal_option_id')::bigint END,
             v_item->'payment_config'
         ) RETURNING id INTO v_pdf_id;
         v_pdf_ids := v_pdf_ids || v_pdf_id;
