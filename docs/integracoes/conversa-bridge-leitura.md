@@ -656,7 +656,9 @@ Decisão do dono (01/12/2026): a equipe pede pelo WhatsApp ("gera o PDF da Ana")
 o servidor gera o PDF **igual ao do app** e o link da proposta, e devolve o link
 para a equipe revisar. Só depois do "ok" da equipe o atendimento manda ao cliente.
 
-- Função: `supabase/functions/proposal-pdf/` (publicar com `--no-verify-jwt`).
+- Função: `supabase/functions/proposal-pdf/` (publicar com `--no-verify-jwt`). São só dois
+  arquivos: `index.ts` e `pdfBundle.js` (que já traz `proposalPdfHandler.ts` e o que ele usa
+  do crm-read), então dá para publicar também pelo painel do Supabase.
   Mesma chave `x-crm-key` do crm-read, permissão `proposals:write`, e o número de
   quem pediu precisa estar em `operator_phones`.
 - Pedido: `POST {"operador": "55...", "telefone": "55..." | "cliente_id": 123, "opcoes": ["Nano Cerâmica"]}`.

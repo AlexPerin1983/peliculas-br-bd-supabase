@@ -7,3 +7,7 @@ import { installServerImageShim } from '../../src/lib/serverImageShim';
 installServerImageShim();
 
 export { buildServerProposalPdfs, pickProposalOptions } from '../../src/lib/serverProposalPdf';
+
+// A função inteira fica em dois arquivos (index.ts + pdfBundle.js), para dar
+// para publicar também pelo painel do Supabase.
+export { handleProposalPdf } from '../../supabase/functions/proposal-pdf/proposalPdfHandler';
