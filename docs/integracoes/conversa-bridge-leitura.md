@@ -673,5 +673,5 @@ para a equipe revisar. Só depois do "ok" da equipe o atendimento manda ao clien
   e `src/lib/proposalTotals.ts`. A função usa um pacote pronto (`pdfBundle.js`).
   **Mudou o PDF ou os totais no app? Rode `node scripts/proposal-pdf/build.mjs` e
   publique a função de novo**, senão o PDF do servidor fica com a versão antiga.
-- Diferença conhecida: os ícones desenhados pelo navegador (canvas) não saem no PDF do
-  servidor; o texto, os valores, a logo (PNG/JPEG) e a assinatura saem iguais.
+- Diferença conhecida: os ícones das redes sociais (desenhados pelo navegador) saem como
+  texto no PDF do servidor; o resto (texto, valores, logo PNG/JPEG, assinatura) sai igual.
