@@ -248,10 +248,16 @@ const calculateTotalsFromSavedPDF = (pdf: SavedPDF, allFilms: Film[]): Totals =>
     };
 };
 
-export const generatePDF = async (client: Client, userInfo: UserInfo, measurements: Measurement[], allFilms: Film[], generalDiscount: GeneralDiscount, totals: Totals, proposalOptionName: string, paymentConfig?: ProposalPaymentConfig): Promise<Blob> => {
+// Opções de quem gera fora do navegador (servidor): o fuso da data impressa.
+// No app fica o fuso do aparelho, como sempre foi.
+export interface PdfRenderOptions {
+    timeZone?: string;
+}
+
+export const generatePDF = async (client: Client, userInfo: UserInfo, measurements: Measurement[], allFilms: Film[], generalDiscount: GeneralDiscount, totals: Totals, proposalOptionName: string, paymentConfig?: ProposalPaymentConfig, renderOptions: PdfRenderOptions = {}): Promise<Blob> => {
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-    await renderPdfContent(doc, client, userInfo, [{ measurements, generalDiscount, totals, proposalOptionName, paymentConfig }], allFilms, true);
+    await renderPdfContent(doc, client, userInfo, [{ measurements, generalDiscount, totals, proposalOptionName, paymentConfig }], allFilms, true, false, renderOptions);
 
     return doc.output('blob');
 };
@@ -381,7 +387,8 @@ const renderPdfContent = async (
     optionsData: { measurements: Measurement[], generalDiscount: GeneralDiscount, totals: Totals, proposalOptionName: string, paymentConfig?: ProposalPaymentConfig }[],
     allFilms: Film[],
     includeCover: boolean,
-    isCombined: boolean = false
+    isCombined: boolean = false,
+    renderOptions: PdfRenderOptions = {}
 ) => {
     // Opções antigas se chamam "Opcao 1": no PDF sai "Opção 1".
     optionsData = optionsData.map(option => ({ ...option, proposalOptionName: formatOptionName(option.proposalOptionName) }));
@@ -614,11 +621,15 @@ const renderPdfContent = async (
             // Date & Proposal Number (top-right)
             // Este texto fica sobre a forma da cor secundária; escolhe preto/branco conforme o contraste.
             const headerTextColor = getContrastingTextColor(secondaryColor);
-            const proposalId = `ORC-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, '0')}-${client.id || '00'}`;
+            // Dia de emissão no fuso pedido (servidor) ou no do aparelho (app).
+            const issuedParts = new Intl.DateTimeFormat('pt-BR', { timeZone: renderOptions.timeZone, day: '2-digit', month: '2-digit', year: 'numeric' })
+                .formatToParts(new Date());
+            const issuedPart = (type: string) => issuedParts.find(part => part.type === type)?.value ?? '';
+            const proposalId = `ORC-${issuedPart('year')}${issuedPart('month')}-${client.id || '00'}`;
             doc.setFontSize(9);
             doc.setTextColor(...headerTextColor);
             doc.setFont("helvetica", 'normal');
-            safeText(`Data: ${new Date().toLocaleDateString('pt-BR')}`, pageWidth - margin, margin + 5, { align: 'right' });
+            safeText(`Data: ${issuedPart('day')}/${issuedPart('month')}/${issuedPart('year')}`, pageWidth - margin, margin + 5, { align: 'right' });
             safeText(`Orçamento Nº: ${proposalId}`, pageWidth - margin, margin + 10, { align: 'right' });
 
             // Main Title (bottom right on white area)

@@ -6,6 +6,7 @@ import { DEFAULT_PROPOSAL_MESSAGE_TEMPLATES, ProposalMessageTemplate } from '../
 import type { ClientFollowUpEvent, ClientFollowUpKind } from '../src/lib/clientInsights';
 import { sanitizeShowcase, type PortalShowcase } from '../supabase/functions/proposal-portal/portalShowcase';
 import { mockUserInfo } from './mockData';
+import { mapRowToClient, mapRowToFilm, mapRowToUserInfo } from '../src/lib/crmRowMappers';
 import {
     buildProposalOperations,
     mergeProposalOptions,
@@ -274,26 +275,7 @@ export const deleteClient = async (id: number): Promise<void> => {
     if (error) throw error;
 };
 
-const mapRowToClient = (row: any): Client => ({
-    id: row.id,
-    nome: row.nome || '',
-    telefone: row.telefone || '',
-    email: row.email || '',
-    cpfCnpj: row.cpf_cnpj || '',
-    cep: row.cep || '',
-    logradouro: row.logradouro || '',
-    numero: row.numero || '',
-    complemento: row.complemento || '',
-    bairro: row.bairro || '',
-    cidade: row.cidade || '',
-    uf: row.uf || '',
-    responsavel: row.responsavel || '',
-    cargo: row.cargo || '',
-    infoAdicional: row.info_adicional || '',
-    lastUpdated: row.last_updated,
-    pinned: row.pinned || false,
-    pinnedAt: row.pinned_at ? new Date(row.pinned_at).getTime() : undefined
-});
+
 
 // ============================================
 // PROPOSAL OPTIONS FUNCTIONS
@@ -431,34 +413,7 @@ export const getUserInfo = async (): Promise<UserInfo> => {
         return { ...mockUserInfo, isFallback: true };
     }
 
-    const userInfo: UserInfo = {
-        id: 'info',
-        nome: data.nome ?? '',
-        empresa: data.empresa ?? '',
-        telefone: data.telefone ?? '',
-        email: data.email ?? '',
-        endereco: data.endereco ?? '',
-        cpfCnpj: data.cpf_cnpj ?? '',
-        site: data.site ?? '',
-        logo: data.logo,
-        assinatura: data.assinatura,
-        cores: data.cores || mockUserInfo.cores,
-        payment_methods: data.payment_methods || mockUserInfo.payment_methods,
-        proposalValidityDays: data.proposal_validity_days,
-        prazoPagamento: data.prazo_pagamento,
-        hideMeasurementsInPdf: data.hide_measurements_in_pdf ?? false,
-        termoResponsabilidade: data.termo_responsabilidade ?? undefined,
-        incluirTermoResponsabilidadePadrao: data.incluir_termo_responsabilidade_padrao ?? true,
-        workingHours: data.working_hours,
-        employees: data.employees,
-        aiConfig: data.ai_config || mockUserInfo.aiConfig,
-        lastSelectedClientId: data.last_selected_client_id,
-        socialLinks: data.social_links,
-        automotivo: data.automotivo ?? undefined,
-        isFallback: false
-    };
-
-    return { ...mockUserInfo, ...userInfo, isFallback: false };
+    return mapRowToUserInfo(data);
 };
 
 // Tamanho da equipe ATIVA da organização (dono + colaboradores ativos com login).
@@ -623,25 +578,7 @@ export const getAllCustomFilms = async (): Promise<Film[]> => {
         return [];
     }
 
-    return (data || []).map(row => ({
-        nome: row.nome,
-        preco: row.preco,
-        precoMetroLinear: row.preco_metro_linear,
-        precoVendaMetroLinear: row.preco_venda_metro_linear,
-        maoDeObra: row.mao_de_obra,
-        garantiaFabricante: row.garantia_fabricante,
-        garantiaMaoDeObra: row.garantia_mao_de_obra,
-        garantiaMaoDeObraUnidade: row.garantia_mao_de_obra_unidade || undefined,
-        uv: row.uv,
-        ir: row.ir,
-        vtl: row.vtl,
-        espessura: row.espessura,
-        tser: row.tser,
-        imagens: row.imagens,
-        pinned: row.pinned,
-        pinnedAt: row.pinned_at ? new Date(row.pinned_at).getTime() : undefined,
-        customFields: row.custom_fields
-    }));
+    return (data || []).map(mapRowToFilm);
 };
 
 export const saveCustomFilm = async (film: Film): Promise<Film> => {

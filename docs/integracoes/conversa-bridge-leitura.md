@@ -649,3 +649,31 @@ motivo; a equipe envia pelo WhatsApp dela.
 2. Rodar `scripts/crm-acoes-equipe-teste.sql` (não grava nada).
 3. Publicar a função `crm-read` (`--no-verify-jwt`).
 4. Dar as permissões e cadastrar os números da equipe na chave (SQL no fim da migração).
+
+## 12. PDF da proposta gerado no servidor (função `proposal-pdf`)
+
+Decisão do dono (01/12/2026): a equipe pede pelo WhatsApp ("gera o PDF da Ana"),
+o servidor gera o PDF **igual ao do app** e o link da proposta, e devolve o link
+para a equipe revisar. Só depois do "ok" da equipe o atendimento manda ao cliente.
+
+- Função: `supabase/functions/proposal-pdf/` (publicar com `--no-verify-jwt`). São só dois
+  arquivos: `index.ts` e `pdfBundle.js` (que já traz `proposalPdfHandler.ts` e o que ele usa
+  do crm-read), então dá para publicar também pelo painel do Supabase.
+  Mesma chave `x-crm-key` do crm-read, permissão `proposals:write`, e o número de
+  quem pediu precisa estar em `operator_phones`.
+- Pedido: `POST {"operador": "55...", "telefone": "55..." | "cliente_id": 123, "opcoes": ["Nano Cerâmica"]}`.
+  Sem `opcoes`, usa as opções que a IA calculou ("<película> (WhatsApp)"). Até 4.
+- Resposta: `{sucesso: true, cliente, link, expira_em, opcoes: [{nome, total}]}` ou
+  `{sucesso: false, motivo, mensagem}` (`cliente_nao_encontrado`, `sem_opcoes`,
+  `opcao_nao_encontrada`, `opcao_sem_medidas`, `no_maximo_4_opcoes`, `empresa_sem_dados`).
+- O que grava: os PDFs em `pdfs/<dono>/<uuid>.pdf`, os orçamentos em `saved_pdfs`
+  (em nome do dono, como os do app) e o link em `proposal_portals` (mesmas regras de
+  `create_proposal_portal`). Tudo registrado em `crm_team_actions` (`proposta_pdf`).
+- Banco: migração `20261201120000_crm_proposta_pdf_servidor.sql`
+  (`crm_proposal_pdf_load` e `crm_proposal_pdf_save`, só service_role).
+- O gerador é o do app: `src/lib/serverProposalPdf.ts` usa `services/pdfGenerator.ts`
+  e `src/lib/proposalTotals.ts`. A função usa um pacote pronto (`pdfBundle.js`).
+  **Mudou o PDF ou os totais no app? Rode `node scripts/proposal-pdf/build.mjs` e
+  publique a função de novo**, senão o PDF do servidor fica com a versão antiga.
+- Diferença conhecida: os ícones das redes sociais (desenhados pelo navegador) saem como
+  texto no PDF do servidor; o resto (texto, valores, logo PNG/JPEG, assinatura) sai igual.

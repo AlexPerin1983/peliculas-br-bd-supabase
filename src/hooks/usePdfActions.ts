@@ -2,6 +2,7 @@ import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } fr
 import * as db from '../../services/db';
 import { Client, Film, ProposalDiscount, ProposalOption, ProposalPaymentConfig, SavedPDF, Totals, UIMeasurement, UserInfo } from '../../types';
 import { resolveProposalValidityDays } from '../lib/proposalValidity';
+import { sanitizeForFilename } from '../lib/proposalPdfFiles';
 import {
     buildPdfContentSignature,
     getProposalKey,
@@ -48,25 +49,7 @@ export const toPdfBlob = (value: unknown): Blob | null => {
     }
 };
 
-export const sanitizeForFilename = (name: string): string => {
-    if (!name) return name;
-
-    const corruptedPatterns = [
-        { pattern: /Op[?\uFFFD]{1,4}o/gi, replacement: 'Opcao' },
-        { pattern: /Op\?+o/gi, replacement: 'Opcao' },
-        { pattern: /Op[\x00-\x1F]+o/gi, replacement: 'Opcao' },
-        { pattern: /ção/gi, replacement: 'cao' },
-        { pattern: /ã/gi, replacement: 'a' },
-        { pattern: /[?\uFFFD]+/g, replacement: '' }
-    ];
-
-    let sanitized = name;
-    for (const { pattern, replacement } of corruptedPatterns) {
-        sanitized = sanitized.replace(pattern, replacement);
-    }
-
-    return sanitized.replace(/[<>:"/\\|?*]/g, '');
-};
+export { sanitizeForFilename };
 
 // O gerador de PDF é pesado (baixa e prepara a biblioteca do PDF). Carregado
 // uma vez em segundo plano, o primeiro PDF da sessão não espera por ele.

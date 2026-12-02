@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ProposalPaymentConfig, UserInfo } from '../../types';
+import { clonePaymentMethods, getDefaultProposalPaymentConfig } from '../lib/proposalPdfFiles';
 
 const STORAGE_KEY = 'peliculas-br-proposal-payment-overrides-v1';
 
@@ -8,13 +9,6 @@ type StoredProposalPaymentOverride = ProposalPaymentConfig & {
 };
 
 type StoredProposalPaymentOverrides = Record<string, StoredProposalPaymentOverride>;
-
-const clonePaymentMethods = (methods: ProposalPaymentConfig['paymentMethods'] = []) =>
-    methods.map(method => ({
-        ...method,
-        operator_fee_rates: method.operator_fee_rates ? { ...method.operator_fee_rates } : undefined,
-        selectedInstallments: method.selectedInstallments ? [...method.selectedInstallments] : undefined,
-    }));
 
 const sanitizeOptionKey = (optionName: string) => optionName.trim().toLowerCase();
 
@@ -43,10 +37,7 @@ const readStoredOverrides = (): StoredProposalPaymentOverrides => {
     }
 };
 
-export const getDefaultProposalPaymentConfig = (userInfo: UserInfo | null): ProposalPaymentConfig => ({
-    paymentMethods: clonePaymentMethods(userInfo?.payment_methods),
-    prazoPagamento: userInfo?.prazoPagamento || ''
-});
+export { getDefaultProposalPaymentConfig };
 
 interface UseProposalPaymentOverridesParams {
     selectedClientId: number | null;
